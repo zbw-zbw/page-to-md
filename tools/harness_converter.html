@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"></head>
+<body>
+<div id="results"></div>
+<script src="../converter.js"></script>
+<script>
+const { Converter } = window.PageExport;
+const out = [];
+const log = m => { out.push(m); document.getElementById('results').textContent = out.join('\n'); };
+
+// links + srcset (non-collect)
+const d1 = document.createElement('div');
+d1.innerHTML = '<p><a href="/docs/foo">相对链接</a> <a href="javascript:void(0)">JS链接</a> <img src="img/small.png" srcset="img/small.png 400w, img/big.png 1200w" alt="t"></p>';
+const r1 = new Converter().convert(d1, { collectImages: false });
+log('c1 relative link resolved: ' + r1.markdown.includes('file:///docs/foo'));
+log('c2 javascript link as plain text: ' + (r1.markdown.includes('JS链接') && !r1.markdown.includes('javascript:')));
+log('c3 srcset picks hi-res: ' + (r1.markdown.includes('img/big.png') && !r1.markdown.includes('img/small.png')));
+
+// dedupe in collect mode
+const d2 = document.createElement('div');
+d2.innerHTML = '<p><img src="a.png" alt="x"><img src="a.png" alt="x"><img src="b.jpg" alt="y"></p>';
+const r2 = new Converter().convert(d2, { collectImages: true });
+log('c4 duplicate image downloaded once: ' + (r2.images.length === 2));
+log('c5 both refs point to same file: ' + ((r2.markdown.match(/images\/image_000\.png/g) || []).length === 2));
+
+// heading gate
+const d3 = document.createElement('div');
+d3.innerHTML = '<h2>真标题</h2><h2>另一个</h2><p>3.14 是圆周率</p>';
+const r3 = new Converter().convert(d3);
+log('c6 no false heading when real headings exist: ' + !r3.markdown.includes('# 3.14'));
+const d4 = document.createElement('div');
+d4.innerHTML = '<p>1、安装工具</p><p>2、配置环境</p>';
+const r4 = new Converter().convert(d4);
+log('c7 promotion kept for heading-less docs: ' + r4.markdown.includes('## 1、安装工具'));
+
+// picture element
+const d5 = document.createElement('div');
+d5.innerHTML = '<figure><picture><source srcset="img/hd.webp 2000w"><img src="img/sd.webp" alt="p"></picture></figure>';
+const r5 = new Converter().convert(d5, { collectImages: false });
+log('c8 picture source wins: ' + r5.markdown.includes('img/hd.webp'));
+
+const fail = out.some(l => /: false/.test(l));
+document.title = fail ? 'SOME FAIL' : 'ALL PASS';
+log('== ' + document.title + ' ==');
+</script>
+</body>
+</html>

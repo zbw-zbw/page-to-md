@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+:root {
+  --pm-primary: #059669;
+  --pm-primary-deep: #047857;
+  --pm-mint: #34D399;
+  --pm-bg: #F4FBF7;
+  --pm-tint: #ECFDF5;
+  --pm-card: #FFFFFF;
+  --pm-ink: #064E3B;
+  --pm-ink-soft: #5C7A6E;
+  --pm-border: #D1FAE5;
+  --pm-gold: #D97706;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  width: 300px; padding: 14px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+               'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  font-size: 13px; color: var(--pm-ink); background: var(--pm-bg);
+}
+
+.header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 4px 2px 12px;
+}
+.header img {
+  width: 34px; height: 34px; border-radius: 9px;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.28);
+}
+.header .title { font-size: 15px; font-weight: 700; color: var(--pm-ink); }
+.header .ver {
+  font-size: 11px; color: var(--pm-primary-deep); margin-left: auto;
+  background: var(--pm-tint); border: 1px solid var(--pm-border);
+  padding: 2px 8px; border-radius: 999px; font-weight: 600;
+}
+
+.card {
+  background: var(--pm-card); border: 1px solid var(--pm-border);
+  border-radius: 14px; padding: 4px 12px;
+  box-shadow: 0 2px 10px rgba(6, 78, 59, 0.05);
+}
+.row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 10px 0;
+}
+.row + .row { border-top: 1px solid #F0FAF4; }
+.row .label { font-size: 13px; font-weight: 500; color: var(--pm-ink); }
+.row .desc { font-size: 11px; color: var(--pm-ink-soft); margin-top: 2px; }
+
+.toggle {
+  position: relative; width: 40px; height: 23px; flex-shrink: 0;
+  background: #D8E5DD; border-radius: 999px; cursor: pointer;
+  transition: background 0.2s ease;
+}
+.toggle::after {
+  content: ''; position: absolute; top: 2.5px; left: 3px;
+  width: 18px; height: 18px; background: #fff;
+  border-radius: 50%; transition: transform 0.2s cubic-bezier(0.34, 1.3, 0.64, 1);
+  box-shadow: 0 1px 3px rgba(6, 78, 59, 0.25);
+}
+.toggle.on { background: linear-gradient(135deg, var(--pm-mint), var(--pm-primary)); }
+.toggle.on::after { transform: translateX(16px); }
+.toggle:focus-visible { outline: 2px solid var(--pm-primary); outline-offset: 2px; }
+
+.actions { margin-top: 12px; }
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  width: 100%; padding: 10px; border: none; border-radius: 12px;
+  cursor: pointer; font-size: 13px; font-weight: 600;
+  font-family: inherit;
+  transition: filter 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.btn:focus-visible { outline: 2px solid var(--pm-primary); outline-offset: 2px; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--pm-mint) 0%, var(--pm-primary) 100%);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.32), inset 0 1px 0 rgba(255,255,255,0.3);
+}
+.btn-primary:hover { filter: brightness(1.06); box-shadow: 0 6px 16px rgba(5, 150, 105, 0.4), inset 0 1px 0 rgba(255,255,255,0.3); }
+.btn-primary:active { filter: brightness(0.97); }
+.btn-secondary {
+  background: var(--pm-card); color: var(--pm-primary-deep);
+  border: 1px solid var(--pm-border); margin-top: 8px;
+}
+.btn-secondary:hover { background: var(--pm-tint); }
+
+.kbd-hint {
+  margin-top: 10px; text-align: center;
+  font-size: 11px; color: var(--pm-ink-soft);
+}
+.kbd-hint .kbd {
+  display: inline-block; padding: 1px 6px; margin: 0 1px;
+  background: var(--pm-card); border: 1px solid var(--pm-border);
+  border-bottom-width: 2px; border-radius: 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px; font-weight: 600; color: var(--pm-primary-deep);
+}
+.kbd-hint .kbd-sub { margin-top: 4px; font-size: 10px; color: #9DB8AB; }
+
+.footer {
+  margin-top: 12px; text-align: center; font-size: 11px; color: #9DB8AB;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+}
+.footer svg { width: 11px; height: 11px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle, .toggle::after, .btn { transition: none; }
+}
+</style>
+</head>
+<body>
+  <div class="header">
+    <img src="../icons/icon48.png" alt="">
+    <span class="title">网页导出 MD</span>
+    <span class="ver">v5.2.0</span>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <div class="label">自动显示浮窗</div>
+        <div class="desc">检测到可导出内容时自动显示按钮</div>
+      </div>
+      <div class="toggle on" id="toggleAutoShow" role="switch" aria-checked="true" tabindex="0" aria-label="自动显示浮窗"></div>
+    </div>
+
+    <div class="row">
+      <div>
+        <div class="label">图片下载</div>
+        <div class="desc">导出 Zip 时下载图片到本地</div>
+      </div>
+      <div class="toggle on" id="toggleImages" role="switch" aria-checked="true" tabindex="0" aria-label="图片下载"></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" id="btnExportNow">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+      在当前页面导出
+    </button>
+    <button class="btn btn-secondary" id="btnResetPos">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      重置浮窗位置
+    </button>
+  </div>
+
+  <div class="kbd-hint">
+    <div><span class="kbd">Alt</span>+<span class="kbd">Shift</span>+<span class="kbd">M</span> 快速复制当前页</div>
+    <div class="kbd-sub">键位冲突可在 chrome://extensions/shortcuts 修改</div>
+  </div>
+
+  <div class="footer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#9DB8AB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+    支持任意网页内容导出
+  </div>
+
+<script>
+// chrome API stub for visual testing outside the extension context
+window.chrome = {
+  storage: { local: { get: (d, cb) => cb(d), set: () => {} } },
+  tabs: { query: () => Promise.resolve([]), sendMessage: () => Promise.resolve() }
+};
+</script>
+<script src="../popup.js"></script>
+</body>
+</html>

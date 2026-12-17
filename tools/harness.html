@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+body { margin: 0; background: #FAFAF7; color: #222; font-family: -apple-system, 'PingFang SC', sans-serif; }
+article { max-width: 680px; margin: 40px auto; background: #fff; border-radius: 12px; padding: 32px 40px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+h1 { font-size: 24px; } p { line-height: 1.8; color: #444; }
+#results { position: fixed; left: 8px; top: 8px; font: 11px/1.6 ui-monospace, monospace; background: #fff; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; white-space: pre; z-index: 1; }
+</style>
+</head>
+<body>
+<article>
+  <h1>示例文章：把网页存成 Markdown</h1>
+  <p>这是一段占位正文，用来模拟真实阅读页面，让悬浮按钮出现在一个自然的上下文里。插件会检测页面中的可导出内容，并在角落显示一个可以拖拽的悬浮按钮。</p>
+  <p>新的视觉走清新自然路线：翡翠绿渐变、白卡片、圆角和柔和阴影。拖拽逻辑改用 Pointer Events 与指针捕获，解决旧版本在 iframe 上拖不动、鼠标抬起事件丢失后按钮跟随光标瞬移的问题。</p>
+  <p>第三段占位文本。导出时正文会被转换成 Markdown，图片可选打包进 zip。</p>
+</article>
+<div id="results"></div>
+<script src="../ui.js"></script>
+<script>
+const out = [];
+const log = m => { out.push(m); document.getElementById('results').textContent = out.join('\n'); };
+
+PageExportUI.init({ onCopy: async () => {}, onExport: async () => {}, onDownload: async () => {}, onPreview: async () => {} });
+const host = document.getElementById('__page-export-fab');
+const fab = host.shadowRoot.querySelector('.fab');
+const panel = host.shadowRoot.querySelector('.panel');
+
+function pev(type, x, y) {
+  fab.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, composed: true, cancelable: true,
+    clientX: x, clientY: y, pointerId: 1, isPrimary: true,
+    button: 0, buttons: type === 'pointerup' ? 0 : 1
+  }));
+}
+
+(async () => {
+  const mode = location.hash;
+  if (mode === '#panel') { fab.click(); log('[screenshot] panel open'); }
+  if (mode === '#toast') { PageExportUI.showToast('已复制! 12KB', 'success'); log('[screenshot] toast'); }
+  if (mode === '#preview') {
+    PageExportUI.showPreview({
+      title: '示例文章：把网页存成 Markdown',
+      markdown: '# 示例文章：把网页存成 Markdown\n\n这是一段占位正文，用来模拟真实阅读页面。\n\n## 二级标题\n\n- 列表项一\n- 列表项二\n\n```js\nconsole.log("hello markdown");\n```\n\n[链接示例](https://example.com)',
+      onCopy: async () => {}, onDownload: async () => {}
+    });
+    log('[screenshot] preview open');
+  }
+  if (mode !== '#test') return;
+
+  const r0 = fab.getBoundingClientRect();
+  const cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+
+  fab.click();
+  log('t1 click opens panel: ' + panel.classList.contains('open'));
+  fab.click();
+  log('t2 click closes panel: ' + !panel.classList.contains('open'));
+
+  const b = { l: host.style.left, t: host.style.top };
+  pev('pointerdown', cx, cy);
+  pev('pointermove', cx + 8, cy + 6);
+  pev('pointermove', cx + 90, cy - 70);
+  pev('pointerup', cx + 90, cy - 70);
+  log('t3 drag moves fab: ' + (host.style.left !== b.l || host.style.top !== b.t) + ' (' + host.style.left + ',' + host.style.top + ')');
+
+  const p1 = { l: host.style.left, t: host.style.top };
+  pev('pointermove', cx + 220, cy + 160); // stray move after release (old bug: fab followed cursor)
+  log('t4 no teleport after release: ' + (host.style.left === p1.l && host.style.top === p1.t));
+
+  fab.click();
+  log('t5 post-drag click suppressed: ' + !panel.classList.contains('open'));
+  fab.click();
+  log('t6 next click opens panel: ' + panel.classList.contains('open'));
+  fab.click(); // close again for cleanliness
+
+  // tiny movement = click, not drag
+  pev('pointerdown', cx, cy);
+  pev('pointermove', cx + 2, cy + 1);
+  pev('pointerup', cx + 2, cy + 1);
+  const p2 = { l: host.style.left, t: host.style.top };
+  log('t7 sub-threshold move keeps pos: ' + (p2.l === p1.l && p2.t === p1.t));
+
+  log('t8 pos persisted: ' + localStorage.getItem('__page_export_fab_pos'));
+
+  // ---- preview layer ----
+  const pvWrap = host.shadowRoot.querySelector('.pv-wrap');
+  const pvEditor = host.shadowRoot.querySelector('.pv-editor');
+
+  const actions = [...panel.querySelectorAll('.panel-btn')].map(b => b.dataset.action).join(',');
+  log('t9 panel has 4 actions in order: ' + (actions === 'preview,copy,download,export'));
+
+  let copied = null;
+  PageExportUI.showPreview({
+    title: '测试文档',
+    markdown: '# Hello\n\nWorld',
+    onCopy: async (t) => { copied = t; },
+    onDownload: async () => {}
+  });
+  log('t10 preview opens with content: ' + (pvWrap.classList.contains('open') && pvEditor.value === '# Hello\n\nWorld'));
+
+  pvEditor.value = '# Hello\n\nEdited';
+  pvEditor.dispatchEvent(new Event('input', { bubbles: true }));
+  host.shadowRoot.querySelector('[data-pv="copy"]').click();
+  await new Promise(r => setTimeout(r, 0));
+  log('t11 copy gets edited text then closes: ' + (copied === '# Hello\n\nEdited' && !pvWrap.classList.contains('open')));
+
+  PageExportUI.showPreview({ title: 'T2', markdown: 'x', onCopy: async () => {}, onDownload: async () => {} });
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  log('t12 esc closes preview: ' + !pvWrap.classList.contains('open'));
+
+  PageExportUI.showPreview({ title: 'T3', markdown: 'y', onCopy: async () => {}, onDownload: async () => {} });
+  host.shadowRoot.querySelector('.pv-backdrop').click();
+  log('t13 backdrop closes preview: ' + !pvWrap.classList.contains('open'));
+
+  // standalone toast fallback (shortcut on a page where the FAB never initialized)
+  PageExportUI.destroy();
+  PageExportUI.showToast('已复制! 3KB', 'success');
+  const solo = document.getElementById('__page-export-toast-host');
+  log('t14 toast works without fab: ' + (!!solo && solo.shadowRoot.querySelector('.toast').classList.contains('show')));
+
+  const fail = out.some(l => /: false/.test(l));
+  document.title = fail ? 'SOME FAIL' : 'ALL PASS';
+  log('== ' + document.title + ' ==');
+})();
+</script>
+</body>
+</html>
